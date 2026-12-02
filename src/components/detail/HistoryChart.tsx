@@ -12,10 +12,17 @@ import {
 import { Segmented } from "@/components/Segmented";
 import { fetchServerMetrics } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { formatSpeed } from "@/lib/utils";
+import { formatBytes, formatSpeed } from "@/lib/utils";
 import type { MetricPeriod, MetricType } from "@/types/nezha";
 import { AXIS_PROPS, ChartTooltip, GRID_PROPS, X_AXIS_PROPS } from "./ChartTheme";
-import { axisWidthFor, niceScale, PERCENT_SCALE, speedScale, tickFormat } from "./chartScale";
+import {
+  axisWidthFor,
+  bytesScale,
+  niceScale,
+  PERCENT_SCALE,
+  speedScale,
+  tickFormat,
+} from "./chartScale";
 
 const METRICS: {
   key: MetricType;
@@ -29,13 +36,13 @@ const METRICS: {
     | "load"
     | "process"
     | "connections";
-  unit: "percent" | "speed" | "raw";
+  unit: "percent" | "bytes" | "speed" | "raw";
   /** 与实时图表保持一致的语义色 */
   color: string;
 }[] = [
   { key: "cpu", labelKey: "cpu", unit: "percent", color: "var(--color-c-cpu)" },
-  { key: "memory", labelKey: "memory", unit: "percent", color: "var(--color-c-mem)" },
-  { key: "disk", labelKey: "disk", unit: "percent", color: "var(--color-c-disk)" },
+  { key: "memory", labelKey: "memory", unit: "bytes", color: "var(--color-c-mem)" },
+  { key: "disk", labelKey: "disk", unit: "bytes", color: "var(--color-c-disk)" },
   { key: "gpu", labelKey: "gpu", unit: "percent", color: "var(--lt-accent)" },
   { key: "net_in_speed", labelKey: "netIn", unit: "speed", color: "var(--color-c-in)" },
   { key: "net_out_speed", labelKey: "netOut", unit: "speed", color: "var(--color-c-out)" },
@@ -44,7 +51,17 @@ const METRICS: {
   { key: "tcp_conn", labelKey: "connections", unit: "raw", color: "var(--color-c-in)" },
 ];
 
-export function HistoryChart({ serverId, hasGpu }: { serverId: number; hasGpu?: boolean }) {
+export function HistoryChart({
+  serverId,
+  hasGpu,
+  memTotal,
+  diskTotal,
+}: {
+  serverId: number;
+  hasGpu?: boolean;
+  memTotal?: number;
+  diskTotal?: number;
+}) {
   const { t } = useI18n();
   const [metric, setMetric] = useState<MetricType>("cpu");
   const [period, setPeriod] = useState<MetricPeriod>("1d");
@@ -56,37 +73,49 @@ export function HistoryChart({ serverId, hasGpu }: { serverId: number; hasGpu?: 
   });
 
   const meta = METRICS.find((m) => m.key === metric) ?? METRICS[0];
+  const total = metric === "memory" ? memTotal : metric === "disk" ? diskTotal : undefined;
+  // 哪吒 v2 TSDB 的 memory / disk 存储原始已用字节数 (MemUsed / DiskUsed);
+  // 已知总量时换算为 0-100% 与实时卡片保持一致, 未知总量时回退为字节刻度
+  const displayUnit =
+    meta.unit === "bytes" ? (total && total > 0 ? "percent" : "bytes") : meta.unit;
+
   const points = useMemo(
     () =>
-      (data?.data?.data_points ?? []).map((p) => ({
-        t: p.ts,
-        v: meta.unit === "speed" ? p.value : Math.round(p.value * 10) / 10,
-      })),
-    [data, meta.unit],
+      (data?.data?.data_points ?? []).map((p) => {
+        if (meta.unit === "bytes") {
+          const v = total && total > 0 ? Math.round((p.value / total) * 1000) / 10 : p.value;
+          return { t: p.ts, v };
+        }
+        return {
+          t: p.ts,
+          v: meta.unit === "speed" ? p.value : Math.round(p.value * 10) / 10,
+        };
+      }),
+    [data, meta.unit, total],
   );
 
-  // 三类量纲的刻度策略:
-  // percent 固定 0-100; speed 按显示单位取 nice 刻度;
+  // 量纲刻度策略:
+  // percent 固定 0-100; speed / bytes 按显示单位取 nice 刻度;
   // raw (负载/进程/连接) 自动基线 — 数据悬浮高位时抬升, 保留波形对比
-  const { yDomain, yTicks, yTickFmt, yWidth, speedUnit } = useMemo(() => {
-    if (meta.unit === "percent") {
+  const { yDomain, yTicks, yTickFmt, yWidth, scaleUnit } = useMemo(() => {
+    if (displayUnit === "percent") {
       return {
         yDomain: PERCENT_SCALE.domain,
         yTicks: PERCENT_SCALE.ticks,
         yTickFmt: (v: number) => String(v),
         yWidth: 26,
-        speedUnit: "",
+        scaleUnit: "",
       };
     }
-    if (meta.unit === "speed") {
+    if (displayUnit === "speed" || displayUnit === "bytes") {
       const max = points.length ? Math.max(...points.map((p) => p.v)) : 0;
-      const sc = speedScale(max);
+      const sc = displayUnit === "speed" ? speedScale(max) : bytesScale(max);
       return {
         yDomain: sc.domain,
         yTicks: sc.ticks,
         yTickFmt: sc.format,
         yWidth: axisWidthFor(sc.ticks.map(sc.format)),
-        speedUnit: sc.unit,
+        scaleUnit: sc.unit,
       };
     }
     const vals = points.map((p) => p.v);
@@ -100,9 +129,9 @@ export function HistoryChart({ serverId, hasGpu }: { serverId: number; hasGpu?: 
       yTicks: sc.ticks,
       yTickFmt: fmt,
       yWidth: axisWidthFor(sc.ticks.map(fmt)),
-      speedUnit: "",
+      scaleUnit: "",
     };
-  }, [points, meta.unit, metric]);
+  }, [points, displayUnit, metric]);
 
   const timeLabel = (ts: number) => {
     const d = new Date(ts);
@@ -114,7 +143,13 @@ export function HistoryChart({ serverId, hasGpu }: { serverId: number; hasGpu?: 
   };
 
   const fmt = (v: number) =>
-    meta.unit === "percent" ? `${v}%` : meta.unit === "speed" ? formatSpeed(v) : v.toLocaleString();
+    displayUnit === "percent"
+      ? `${v}%`
+      : displayUnit === "bytes"
+        ? formatBytes(v)
+        : displayUnit === "speed"
+          ? formatSpeed(v)
+          : v.toLocaleString();
 
   const periods: { key: MetricPeriod; label: string }[] = [
     { key: "1d", label: t("period1d") },
@@ -129,7 +164,11 @@ export function HistoryChart({ serverId, hasGpu }: { serverId: number; hasGpu?: 
           <h3 className="text-xs font-semibold tracking-tight flex items-baseline gap-1">
             <span>{t("history")}</span>
             <span className="text-[10px] font-normal text-faint normal-case">
-              {meta.unit === "percent" ? "(%)" : meta.unit === "speed" ? `(${speedUnit})` : ""}
+              {displayUnit === "percent"
+                ? "(%)"
+                : displayUnit === "speed" || displayUnit === "bytes"
+                  ? `(${scaleUnit})`
+                  : ""}
             </span>
           </h3>
           <span className="rounded border border-line px-1.5 py-px font-mono text-[10px] uppercase tracking-wider text-faint">

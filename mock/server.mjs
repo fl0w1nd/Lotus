@@ -456,6 +456,7 @@ function monitorData(serverId, period = "1d") {
 }
 
 function metricsData(serverId, metric, period) {
+  const spec = SPECS[serverId - 1];
   const hours = period === "30d" ? 720 : period === "7d" ? 168 : 24;
   const points = period === "1d" ? 288 : period === "7d" ? 336 : 360;
   const step = (hours * 3600 * 1000) / points;
@@ -467,6 +468,12 @@ function metricsData(serverId, metric, period) {
     let value;
     if (isSpeed) {
       value = phase * 800 * 1024 ** 2 * (0.4 + Math.random());
+    } else if (metric === "memory" && spec) {
+      const pct = Math.min(95, Math.max(5, phase * 70 + (Math.random() - 0.5) * 18));
+      value = Math.round((pct / 100) * spec.mem * GIB);
+    } else if (metric === "disk" && spec) {
+      const pct = Math.min(95, Math.max(5, phase * 70 + (Math.random() - 0.5) * 6));
+      value = Math.round((pct / 100) * spec.disk * GIB);
     } else if (metric === "load1") {
       value = Math.max(0.02, phase * 2.4 + (Math.random() - 0.5) * 0.6);
     } else if (metric === "process_count") {
@@ -480,7 +487,7 @@ function metricsData(serverId, metric, period) {
   }
   return {
     server_id: serverId,
-    server_name: SPECS[serverId - 1]?.name ?? "",
+    server_name: spec?.name ?? "",
     metric,
     data_points,
   };

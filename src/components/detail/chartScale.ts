@@ -163,7 +163,15 @@ export function tickFormat(scale: NiceScale, unit = ""): (v: number) => string {
   return (v) => `${v.toFixed(d)}${unit}`;
 }
 
-/* ---------- 速率轴 (字节/秒) ---------- */
+/* ---------- 字节与速率轴 ---------- */
+
+const BYTE_UNITS = [
+  { unit: "B", factor: 1 },
+  { unit: "KB", factor: 1024 },
+  { unit: "MB", factor: 1024 ** 2 },
+  { unit: "GB", factor: 1024 ** 3 },
+  { unit: "TB", factor: 1024 ** 4 },
+] as const;
 
 const SPEED_UNITS = [
   { unit: "B/s", factor: 1 },
@@ -179,13 +187,15 @@ export interface SpeedScale extends NiceScale {
   format: (raw: number) => string;
 }
 
-/** 按显示单位生成 nice 刻度 (刻度在 KB/MB/GB 数值上整洁), 再换算回原始字节域 */
-export function speedScale(maxBytes: number): SpeedScale {
+function scaledByteAxis(
+  maxBytes: number,
+  units: readonly { unit: string; factor: number }[],
+): SpeedScale {
   const u =
-    SPEED_UNITS.find((_, i) => {
-      const next = SPEED_UNITS[i + 1];
+    units.find((_, i) => {
+      const next = units[i + 1];
       return !next || maxBytes < next.factor;
-    }) ?? SPEED_UNITS[0];
+    }) ?? units[0];
   const s = niceScale(0, maxBytes / u.factor, { baseline: "zero" });
   const d = stepDecimals(s.step);
   return {
@@ -196,6 +206,16 @@ export function speedScale(maxBytes: number): SpeedScale {
     factor: u.factor,
     format: (raw) => (raw / u.factor).toFixed(d),
   };
+}
+
+/** 按显示单位生成 nice 刻度 (刻度在 KB/MB/GB 数值上整洁), 再换算回原始字节域 */
+export function speedScale(maxBytes: number): SpeedScale {
+  return scaledByteAxis(maxBytes, SPEED_UNITS);
+}
+
+/** 字节容量轴 (内存 / 磁盘总量未知时的回退刻度) */
+export function bytesScale(maxBytes: number): SpeedScale {
+  return scaledByteAxis(maxBytes, BYTE_UNITS);
 }
 
 /* ---------- 轴宽预算 ---------- */
