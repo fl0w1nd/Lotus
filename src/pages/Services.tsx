@@ -1,15 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { Repeat } from "lucide-react";
 import { useState } from "react";
+import { ConnectionFallback } from "@/components/ConnectionBanner";
 import { LotusMark } from "@/components/Logo";
 import { SegmentedBar } from "@/components/UsageBar";
 import { fetchService } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { cn, formatBytes } from "@/lib/utils";
+import { useNezhaWS } from "@/lib/ws";
 import type { CycleTransferData, ServiceData } from "@/types/nezha";
 
 export default function Services() {
   const { t } = useI18n();
+  const { status } = useNezhaWS();
   const { data, isLoading } = useQuery({
     queryKey: ["service"],
     queryFn: fetchService,
@@ -18,6 +21,14 @@ export default function Services() {
 
   const services = Object.entries(data?.data?.services ?? {});
   const cycles = Object.entries(data?.data?.cycle_transfer_stats ?? {});
+
+  if (status === "auth_required" && services.length === 0 && cycles.length === 0) {
+    return (
+      <div className="pt-5">
+        <ConnectionFallback />
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

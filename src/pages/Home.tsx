@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ConnectionFallback } from "@/components/ConnectionBanner";
 import { LotusMark } from "@/components/Logo";
 import { Segmented } from "@/components/Segmented";
 import { ServerCard } from "@/components/ServerCard";
@@ -22,7 +23,7 @@ import { useNezhaWS } from "@/lib/ws";
 type SortKey = "default" | "cpu" | "mem" | "traffic" | "uptime";
 
 export default function Home() {
-  const { snapshot } = useNezhaWS();
+  const { snapshot, status } = useNezhaWS();
   const { t } = useI18n();
   const [groupId, setGroupId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
@@ -205,6 +206,14 @@ export default function Home() {
   ];
 
   const currentSortLabel = sortOptions.find((o) => o.key === sort)?.label ?? t("sortDefault");
+
+  if (!snapshot && (status === "auth_required" || status === "failed")) {
+    return (
+      <div className="pt-5">
+        <ConnectionFallback />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4 pt-5">

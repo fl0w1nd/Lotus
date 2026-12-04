@@ -10,6 +10,7 @@ const PORT = process.env.PORT || 8008;
 const MOCK_AUTH = process.env.MOCK_AUTH ?? "admin";
 const MOCK_AUTH_GUEST_VALUES = new Set(["0", "false", "guest"]);
 const MOCK_AUTH_DEFAULT_ADMIN = MOCK_AUTH_GUEST_VALUES.has(MOCK_AUTH.toLowerCase()) === false;
+const MOCK_FORCE_AUTH = ["1", "true"].includes((process.env.MOCK_FORCE_AUTH ?? "").toLowerCase());
 
 /* ---------- 模拟服务器数据 ---------- */
 
@@ -555,6 +556,12 @@ const unauthorized = (res) => {
   res.end(JSON.stringify({ success: false, error: "unauthorized" }));
 };
 
+/** 模拟哪吒 gin-jwt 强制认证响应: HTTP 200 + ApiErrorUnauthorized */
+const apiUnauthorized = (res) => {
+  res.writeHead(200, { "Content-Type": "application/json" });
+  res.end(JSON.stringify({ success: false, error: "ApiErrorUnauthorized" }));
+};
+
 /** 模拟登录态:默认管理员态; 游客态仍可用 nz-jwt cookie 临时登录 */
 const isAuthed = (req) => MOCK_AUTH_DEFAULT_ADMIN || (req.headers.cookie ?? "").includes("nz-jwt=");
 
@@ -570,6 +577,7 @@ const server = createServer((req, res) => {
     });
   }
   if (p === "/api/v1/server-group") {
+    if (MOCK_FORCE_AUTH && !isAuthed(req)) return apiUnauthorized(res);
     return json(res, [
       {
         group: { id: 1, created_at: "", updated_at: "", name: "亚太" },
@@ -579,7 +587,10 @@ const server = createServer((req, res) => {
       { group: { id: 3, created_at: "", updated_at: "", name: "欧洲" }, servers: [7, 8, 12] },
     ]);
   }
-  if (p === "/api/v1/service") return json(res, serviceData());
+  if (p === "/api/v1/service") {
+    if (MOCK_FORCE_AUTH && !isAuthed(req)) return apiUnauthorized(res);
+    return json(res, serviceData());
+  }
   if (p === "/api/v1/profile") {
     if (!isAuthed(req)) return unauthorized(res);
     return json(res, { id: 1, username: "admin", role: 0 });
@@ -605,7 +616,11 @@ const server = createServer((req, res) => {
   res.end(JSON.stringify({ success: false, error: "not found" }));
 });
 
-const wss = new WebSocketServer({ server, path: "/api/v1/ws/server" });
+const wss = new WebSocketServer({
+  server,
+  path: "/api/v1/ws/server",
+  verifyClient: ({ req }) => !MOCK_FORCE_AUTH || isAuthed(req),
+});
 
 wss.on("connection", (socket) => {
   socket.send(JSON.stringify(snapshot(true)));

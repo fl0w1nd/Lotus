@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ConnectionFallback } from "@/components/ConnectionBanner";
 import { HistoryChart } from "@/components/detail/HistoryChart";
 import { PingChart } from "@/components/detail/PingChart";
 import { RealtimeCharts } from "@/components/detail/RealtimeCharts";
@@ -222,7 +223,7 @@ export default function ServerDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const serverId = Number(id);
-  const { snapshot } = useNezhaWS();
+  const { snapshot, status } = useNezhaWS();
   const { t, lang } = useI18n();
 
   const { data: setting } = useQuery({
@@ -263,6 +264,13 @@ export default function ServerDetail() {
   }, [prevServer, nextServer, navigate]);
 
   if (!snapshot) {
+    if (status === "auth_required" || status === "failed") {
+      return (
+        <div className="pt-5">
+          <ConnectionFallback />
+        </div>
+      );
+    }
     return (
       <div className="flex flex-col gap-3 pt-5">
         <div className="card h-28 animate-pulse" />

@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Cpu, Globe, MemoryStick, Server } from "lucide-reac
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import worldDots from "@/assets/world-dots.json";
+import { ConnectionFallback } from "@/components/ConnectionBanner";
 import { Flag } from "@/components/Flag";
 import { OsIcon } from "@/components/OsIcon";
 import { SegmentedBar } from "@/components/UsageBar";
@@ -29,7 +30,7 @@ interface CountryAgg {
 }
 
 export default function NodeMapPage() {
-  const { snapshot } = useNezhaWS();
+  const { snapshot, status } = useNezhaWS();
   const { t, lang } = useI18n();
 
   // 鼠标悬停的国家/地区(仅用于地图顶栏实时预览，不触发下方列表卸载跳动)
@@ -109,6 +110,13 @@ export default function NodeMapPage() {
   }, [servers, countries, now]);
 
   if (!snapshot) {
+    if (status === "auth_required" || status === "failed") {
+      return (
+        <div className="pt-5">
+          <ConnectionFallback />
+        </div>
+      );
+    }
     return (
       <div className="flex h-[400px] items-center justify-center">
         <div className="size-8 animate-spin rounded-full border-2 border-line border-t-accent" />
