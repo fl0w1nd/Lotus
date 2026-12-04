@@ -190,9 +190,6 @@ declare global {
     CustomBackgroundImage?: string;
     CustomMobileBackgroundImage?: string;
     ShowNetTransfer?: boolean;
-    ForceCardInline?: boolean;
-    FixedTopServerName?: boolean;
-    ForceShowServices?: boolean;
     ForceUseSvgFlag?: boolean;
     ForceShowMap?: boolean;
   }
