@@ -8,6 +8,12 @@ import { ThemeProvider } from "./lib/theme";
 import { WSProvider } from "./lib/ws";
 import "./index.css";
 
+// 兼容从官方主题切换后的旧节点链接 (/server/:id -> /#/server/:id),
+// 避免 HashRouter 将无 hash 的路径落回总览页
+if (!window.location.hash && /^\/server\/\d+$/.test(window.location.pathname)) {
+  window.history.replaceState(null, "", `/#${window.location.pathname}${window.location.search}`);
+}
+
 // 防御性清理:此前部署的其他前端(PWA 主题)可能注册过 Service Worker,
 // 残留的 SW 会继续拦截导航并返回已失效的缓存资产,导致白屏
 if ("serviceWorker" in navigator) {
