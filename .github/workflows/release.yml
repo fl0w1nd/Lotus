@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: read
 
 jobs:
   build:
@@ -35,6 +36,7 @@ jobs:
         run: mise run changelog > CHANGELOG.md
         env:
           LOTUS_VERSION: ${{ github.ref_name }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload to release
         uses: softprops/action-gh-release@v3

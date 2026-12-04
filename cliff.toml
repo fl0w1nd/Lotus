@@ -1,9 +1,16 @@
 # git-cliff 配置:按 conventional commits 自动分组生成 Release 说明
 # https://git-cliff.org/docs/configuration
 
+[remote.github]
+owner = "fl0w1nd"
+repo = "Lotus"
+
 [changelog]
 header = ""
 body = """
+{%- macro remote_url() -%}
+  https://github.com/{{ remote.github.owner }}/{{ remote.github.repo }}
+{%- endmacro -%}
 {% if version %}\
 ## {{ version | trim_start_matches(pat="v") }} ({{ timestamp | date(format="%Y-%m-%d") }})
 {% else %}\
@@ -12,9 +19,23 @@ body = """
 {% for group, commits in commits | group_by(attribute="group") %}
 ### {{ group | striptags | trim | upper_first }}
 {% for commit in commits %}
-- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }} ({{ commit.id | truncate(length=7, end="") }})\
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\n") | first | trim | upper_first }}{% if commit.remote.username and commit.remote.username != remote.github.owner %} by @{{ commit.remote.username }}{% endif %}{% if commit.remote.pr_number %} in [#{{ commit.remote.pr_number }}]({{ self::remote_url() }}/pull/{{ commit.remote.pr_number }}){% endif %} ({{ commit.id | truncate(length=7, end="") }})\
 {% endfor %}
 {% endfor %}\
+{% if github %}\
+{% set new_contributors = github.contributors | filter(attribute="is_first_time", value=true) %}\
+{% if new_contributors | length != 0 %}
+
+### ❤️ New Contributors
+{% for contributor in new_contributors %}
+- @{{ contributor.username }} made their first contribution{% if contributor.pr_number %} in [#{{ contributor.pr_number }}]({{ self::remote_url() }}/pull/{{ contributor.pr_number }}){% endif %}\
+{% endfor %}
+{% endif %}\
+{% endif %}\
+{% if version and previous.version %}
+
+**Full Changelog**: {{ self::remote_url() }}/compare/{{ previous.version }}...{{ version }}
+{% endif %}
 """
 footer = ""
 trim = true
@@ -27,8 +48,13 @@ protect_breaking_commits = true
 filter_commits = false
 tag_pattern = "v[0-9].*"
 sort_commits = "newest"
+commit_preprocessors = [
+  { pattern = '\s*\(#([0-9]+)\)$', replace = "" },
+]
 
 commit_parsers = [
+  { message = "^Merge (pull request|branch|remote-tracking branch)", skip = true },
+  { message = "^chore\\(release\\)", skip = true },
   { message = "^feat", group = "<!-- 0 -->✨ Features" },
   { message = "^fix", group = "<!-- 1 -->🐛 Bug Fixes" },
   { message = "^perf", group = "<!-- 2 -->⚡ Performance" },
