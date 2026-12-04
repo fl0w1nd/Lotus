@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   // 开发时代理到真实哪吒面板或本地 mock 服务器
   const backend = env.NEZHA_BACKEND ?? "http://localhost:8008";
+  const backendOrigin = new URL(backend).origin;
 
   return {
     plugins: [react(), tailwindcss()],
@@ -40,6 +41,13 @@ export default defineConfig(({ mode }) => {
           target: backend,
           ws: true,
           changeOrigin: true,
+          // 哪吒非 debug 模式下校验 WS Origin 与 Host 同源;
+          // changeOrigin 只改写 Host, 需同步改写 Origin 避免代理握手返回 403
+          configure(proxy) {
+            proxy.on("proxyReqWs", (proxyReq) => {
+              proxyReq.setHeader("Origin", backendOrigin);
+            });
+          },
         },
         "/api/v1": {
           target: backend,
