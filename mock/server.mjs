@@ -595,14 +595,10 @@ const server = createServer((req, res) => {
 
   m = p.match(/^\/api\/v1\/server\/(\d+)\/metrics$/);
   if (m) {
-    return json(
-      res,
-      metricsData(
-        Number(m[1]),
-        url.searchParams.get("metric") ?? "cpu",
-        url.searchParams.get("period") ?? "1d",
-      ),
-    );
+    const period = url.searchParams.get("period") ?? "1d";
+    // 与真实后端一致: 1d 之外的区间需要登录
+    if (period !== "1d" && !isAuthed(req)) return unauthorized(res);
+    return json(res, metricsData(Number(m[1]), url.searchParams.get("metric") ?? "cpu", period));
   }
 
   res.writeHead(404, { "Content-Type": "application/json" });

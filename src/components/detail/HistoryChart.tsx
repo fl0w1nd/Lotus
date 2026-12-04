@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { Segmented } from "@/components/Segmented";
 import { fetchServerMetrics } from "@/lib/api";
+import { useIsLogin } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { formatBytes, formatSpeed } from "@/lib/utils";
 import type { MetricPeriod, MetricType } from "@/types/nezha";
@@ -65,6 +66,12 @@ export function HistoryChart({
   const { t } = useI18n();
   const [metric, setMetric] = useState<MetricType>("cpu");
   const [period, setPeriod] = useState<MetricPeriod>("1d");
+
+  // 与后端及官方主题一致: 1d 之外的区间仅登录用户可用, 登出后自动回落
+  const isLogin = useIsLogin();
+  useEffect(() => {
+    if (!isLogin && period !== "1d") setPeriod("1d");
+  }, [isLogin, period]);
 
   const { data, isLoading } = useQuery({
     queryKey: ["metrics", serverId, metric, period],
@@ -200,7 +207,15 @@ export function HistoryChart({
             value={period}
             onChange={setPeriod}
             itemClassName="font-mono"
-            options={periods.map((p) => ({ value: p.key, label: p.label }))}
+            options={periods.map((p) => {
+              const locked = !isLogin && p.key !== "1d";
+              return {
+                value: p.key,
+                label: p.label,
+                disabled: locked,
+                title: locked ? t("loginToView") : undefined,
+              };
+            })}
           />
         </div>
       </div>
