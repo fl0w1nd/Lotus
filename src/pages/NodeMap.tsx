@@ -129,175 +129,177 @@ export default function NodeMapPage() {
   const previewCountry = hoveredCountry ?? activeCountry;
 
   return (
-    <div className="flex flex-col gap-4 pt-5 lg:grid lg:grid-cols-12">
-      {/* 左侧态势面板 (占 4 列) */}
-      <div className="flex flex-col gap-4 lg:col-span-4">
-        {/* 核心指标看板 */}
-        <div className="card flex flex-col gap-4 p-4 sm:p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-semibold tracking-tight text-fg">
-                {lang === "zh-CN" ? "全球节点态势" : "Global Fleet Posture"}
-              </h2>
-              <p className="font-mono text-[10px] uppercase tracking-wider text-faint">
-                {lang === "zh-CN" ? "实时地理分布与负载均值" : "Live Regional Telemetry"}
-              </p>
-            </div>
-            <span className="badge-chip rounded-md px-2 py-0.5 font-mono text-[10px] font-medium text-muted">
-              {stats.totalRegions} {t("regions")}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="card-well flex flex-col gap-1 px-3 py-2.5">
-              <span className="flex items-center gap-1.5 text-[10.5px] font-medium text-muted">
-                <Server size={11} className="text-up" />
-                {t("online")}
-              </span>
-              <span className="tnum font-mono text-xl font-semibold tracking-tight text-fg">
-                <span className="text-up">{stats.onlineServers}</span>{" "}
-                <span className="text-xs font-normal text-faint">/ {stats.totalServers}</span>
-              </span>
-            </div>
-            <div className="card-well flex flex-col gap-1 px-3 py-2.5">
-              <span className="flex items-center gap-1.5 text-[10.5px] font-medium text-muted">
-                <Globe size={11} className="text-accent" />
-                {t("regionsLabel")}
-              </span>
-              <span className="tnum font-mono text-xl font-semibold tracking-tight text-fg">
-                {stats.totalRegions}{" "}
-                <span className="text-xs font-normal text-faint">{t("regions")}</span>
-              </span>
-            </div>
-          </div>
-
-          {/* 圆环在线率 & CPU/内存平均负载 */}
-          <div className="flex items-center gap-5 border-t border-line pt-4">
-            <div className="relative size-16 shrink-0">
-              <svg viewBox="0 0 36 36" className="size-full">
-                <title>Online Rate</title>
-                <circle
-                  cx="18"
-                  cy="18"
-                  r="15.915"
-                  fill="none"
-                  className="stroke-line"
-                  strokeWidth="2.8"
-                />
-                <circle
-                  cx="18"
-                  cy="18"
-                  r="15.915"
-                  fill="none"
-                  className="stroke-up transition-all duration-1000"
-                  strokeWidth="2.8"
-                  strokeDasharray={`${stats.onlineRate} ${100 - stats.onlineRate}`}
-                  strokeDashoffset="25"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="tnum font-mono text-xs font-semibold leading-none tracking-tight text-fg">
-                  {stats.onlineRate}%
-                </span>
-                <span className="mt-0.5 text-[9px] text-faint">
-                  {lang === "zh-CN" ? "在线率" : "Online"}
+    <div className="flex flex-col gap-4 pt-5">
+      {/* 上半区: 左侧态势+地区列表 与 右侧世界地图等高对齐 */}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12">
+        {/* 左侧态势面板 (占 4 列, 桌面端高度锁定与地图卡片齐平) */}
+        <div className="lg:relative lg:col-span-4">
+          <div className="flex flex-col gap-4 lg:absolute lg:inset-0">
+            {/* 核心指标看板 */}
+            <div className="card flex shrink-0 flex-col gap-4 p-4 sm:p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold tracking-tight text-fg">
+                    {lang === "zh-CN" ? "全球节点态势" : "Global Fleet Posture"}
+                  </h2>
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-faint">
+                    {lang === "zh-CN" ? "实时地理分布与负载均值" : "Live Regional Telemetry"}
+                  </p>
+                </div>
+                <span className="badge-chip rounded-md px-2 py-0.5 font-mono text-[10px] font-medium text-muted">
+                  {stats.totalRegions} {t("regions")}
                 </span>
               </div>
-            </div>
 
-            <div className="flex flex-1 flex-col gap-2.5">
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between font-mono text-[11px]">
-                  <span className="flex items-center gap-1 text-muted">
-                    <Cpu size={11} className="text-c-cpu" />
-                    AVG {t("cpu")}
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="card-well flex flex-col gap-1 px-3 py-2.5">
+                  <span className="flex items-center gap-1.5 text-[10.5px] font-medium text-muted">
+                    <Server size={11} className="text-up" />
+                    {t("online")}
                   </span>
-                  <span className="tnum font-semibold text-fg">{stats.avgCpu}%</span>
+                  <span className="tnum font-mono text-xl font-semibold tracking-tight text-fg">
+                    <span className="text-up">{stats.onlineServers}</span>{" "}
+                    <span className="text-xs font-normal text-faint">/ {stats.totalServers}</span>
+                  </span>
                 </div>
-                <SegmentedBar
-                  percent={stats.avgCpu}
-                  fill="var(--color-c-cpu)"
-                  segments={18}
-                  size="sm"
-                />
+                <div className="card-well flex flex-col gap-1 px-3 py-2.5">
+                  <span className="flex items-center gap-1.5 text-[10.5px] font-medium text-muted">
+                    <Globe size={11} className="text-accent" />
+                    {t("regionsLabel")}
+                  </span>
+                  <span className="tnum font-mono text-xl font-semibold tracking-tight text-fg">
+                    {stats.totalRegions}{" "}
+                    <span className="text-xs font-normal text-faint">{t("regions")}</span>
+                  </span>
+                </div>
               </div>
 
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between font-mono text-[11px]">
-                  <span className="flex items-center gap-1 text-muted">
-                    <MemoryStick size={11} className="text-c-mem" />
-                    AVG {t("memory")}
-                  </span>
-                  <span className="tnum font-semibold text-fg">{stats.avgMem}%</span>
-                </div>
-                <SegmentedBar
-                  percent={stats.avgMem}
-                  fill="var(--color-c-mem)"
-                  segments={18}
-                  size="sm"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 区域列表 */}
-        <div className="card flex max-h-[360px] flex-1 flex-col gap-2 overflow-y-auto p-3 no-scrollbar lg:max-h-[480px]">
-          <div className="flex items-center justify-between border-b border-line px-2 pb-2 pt-0.5">
-            <span className="text-[11px] font-semibold text-muted">
-              {lang === "zh-CN" ? "地区分布列表" : "Regions"}
-            </span>
-            <span className="font-mono text-[10px] text-faint">
-              {lang === "zh-CN" ? "点击切换节点明细" : "Select to inspect"}
-            </span>
-          </div>
-          <div className="flex flex-col gap-1">
-            {countries.map((c) => {
-              const isSelected = activeCountry?.code === c.code;
-              const statusColor =
-                c.online === c.total
-                  ? "var(--color-up)"
-                  : c.online > 0
-                    ? "var(--color-warn)"
-                    : "var(--color-down)";
-              return (
-                <button
-                  key={c.code}
-                  type="button"
-                  onClick={() => setSelectedCountryCode(c.code)}
-                  className={cn(
-                    "flex items-center justify-between rounded-lg border px-2.5 py-2 text-left text-xs transition-all",
-                    isSelected
-                      ? "border-accent/30 bg-accent/10 font-medium text-fg shadow-2xs"
-                      : "border-transparent text-muted hover:bg-surface-inset hover:text-fg-2",
-                  )}
-                >
-                  <div className="flex items-center gap-2">
-                    <Flag code={c.code} className="text-sm shrink-0" />
-                    <span className="font-mono font-medium tracking-tight">{c.code}</span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <span className="tnum font-mono text-[11px] text-muted">
-                      {c.online}
-                      <span className="text-faint">/{c.total}</span>
+              {/* 圆环在线率 & CPU/内存平均负载 */}
+              <div className="flex items-center gap-5 border-t border-line pt-4">
+                <div className="relative size-16 shrink-0">
+                  <svg viewBox="0 0 36 36" className="size-full">
+                    <title>Online Rate</title>
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="15.915"
+                      fill="none"
+                      className="stroke-line"
+                      strokeWidth="2.8"
+                    />
+                    <circle
+                      cx="18"
+                      cy="18"
+                      r="15.915"
+                      fill="none"
+                      className="stroke-up transition-all duration-1000"
+                      strokeWidth="2.8"
+                      strokeDasharray={`${stats.onlineRate} ${100 - stats.onlineRate}`}
+                      strokeDashoffset="25"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="tnum font-mono text-xs font-semibold leading-none tracking-tight text-fg">
+                      {stats.onlineRate}%
                     </span>
-                    <span
-                      className="size-1.5 shrink-0 rounded-full"
-                      style={{ background: statusColor }}
+                    <span className="mt-0.5 text-[9px] text-faint">
+                      {lang === "zh-CN" ? "在线率" : "Online"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-1 flex-col gap-2.5">
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between font-mono text-[11px]">
+                      <span className="flex items-center gap-1 text-muted">
+                        <Cpu size={11} className="text-c-cpu" />
+                        AVG {t("cpu")}
+                      </span>
+                      <span className="tnum font-semibold text-fg">{stats.avgCpu}%</span>
+                    </div>
+                    <SegmentedBar
+                      percent={stats.avgCpu}
+                      fill="var(--color-c-cpu)"
+                      segments={18}
+                      size="sm"
                     />
                   </div>
-                </button>
-              );
-            })}
+
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between font-mono text-[11px]">
+                      <span className="flex items-center gap-1 text-muted">
+                        <MemoryStick size={11} className="text-c-mem" />
+                        AVG {t("memory")}
+                      </span>
+                      <span className="tnum font-semibold text-fg">{stats.avgMem}%</span>
+                    </div>
+                    <SegmentedBar
+                      percent={stats.avgMem}
+                      fill="var(--color-c-mem)"
+                      segments={18}
+                      size="sm"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 区域列表(内部滚动, 不撑破与地图的对齐高度) */}
+            <div className="card flex max-h-[300px] flex-col gap-2 p-3 lg:min-h-0 lg:max-h-none lg:flex-1">
+              <div className="flex shrink-0 items-center justify-between border-b border-line px-2 pb-2 pt-0.5">
+                <span className="text-[11px] font-semibold text-muted">
+                  {lang === "zh-CN" ? "地区分布列表" : "Regions"}
+                </span>
+                <span className="font-mono text-[10px] text-faint">
+                  {lang === "zh-CN" ? "点击切换节点明细" : "Select to inspect"}
+                </span>
+              </div>
+              <div className="no-scrollbar flex flex-1 flex-col gap-1 overflow-y-auto">
+                {countries.map((c) => {
+                  const isSelected = activeCountry?.code === c.code;
+                  const statusColor =
+                    c.online === c.total
+                      ? "var(--color-up)"
+                      : c.online > 0
+                        ? "var(--color-warn)"
+                        : "var(--color-down)";
+                  return (
+                    <button
+                      key={c.code}
+                      type="button"
+                      onClick={() => setSelectedCountryCode(c.code)}
+                      className={cn(
+                        "flex items-center justify-between rounded-lg border px-2.5 py-2 text-left text-xs transition-all",
+                        isSelected
+                          ? "border-accent/30 bg-accent/10 font-medium text-fg shadow-2xs"
+                          : "border-transparent text-muted hover:bg-surface-inset hover:text-fg-2",
+                      )}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Flag code={c.code} className="text-sm shrink-0" />
+                        <span className="font-mono font-medium tracking-tight">{c.code}</span>
+                      </div>
+                      <div className="flex items-center gap-2.5">
+                        <span className="tnum font-mono text-[11px] text-muted">
+                          {c.online}
+                          <span className="text-faint">/{c.total}</span>
+                        </span>
+                        <span
+                          className="size-1.5 shrink-0 rounded-full"
+                          style={{ background: statusColor }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* 右侧地图与地区节点面板 (占 8 列) */}
-      <div className="flex flex-col gap-4 lg:col-span-8">
-        {/* 地图卡片 */}
-        <div className="card relative flex flex-col overflow-hidden p-4 sm:p-5">
+        {/* 右侧地图卡片 (占 8 列, 决定上半区高度基准) */}
+        <div className="card relative flex flex-col overflow-hidden p-4 sm:p-5 lg:col-span-8 lg:min-h-[460px]">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-col">
               <span className="text-xs font-semibold text-fg">
@@ -322,7 +324,7 @@ export default function NodeMapPage() {
           </div>
 
           {/* 地图 2D Flat 容器 */}
-          <div className="flex w-full items-center justify-center overflow-visible py-4">
+          <div className="flex w-full flex-1 items-center justify-center overflow-visible py-4">
             <div className="w-full origin-center overflow-visible">
               <svg
                 viewBox={`0 6 ${worldDots.w} ${worldDots.h - 14}`}
@@ -429,122 +431,120 @@ export default function NodeMapPage() {
             </div>
           </div>
         </div>
+      </div>
 
-        {/* 区域服务器详情卡片(可直接点击跳转进入单机详情页) */}
-        {activeCountry && (
-          <div className="card flex flex-col gap-3.5 p-4 sm:p-5">
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <div className="flex items-center gap-2.5">
-                <Flag code={activeCountry.code} className="text-lg" />
-                <div>
-                  <h3 className="text-sm font-semibold tracking-tight text-fg">
-                    {lang === "zh-CN" ? "地区节点明细" : "Region Nodes"} · {activeCountry.code}
-                  </h3>
-                  <p className="tnum font-mono text-[10.5px] text-muted">
-                    {activeCountry.online} {t("online")} / {activeCountry.total}{" "}
-                    {lang === "zh-CN" ? "台服务器" : "servers"}
-                  </p>
-                </div>
+      {/* 下半区: 全宽地区节点明细, 节点数量变化不影响上方左右对齐 */}
+      {activeCountry && (
+        <div className="card flex flex-col gap-3.5 p-4 sm:p-5">
+          <div className="flex items-center justify-between border-b border-line pb-3">
+            <div className="flex items-center gap-2.5">
+              <Flag code={activeCountry.code} className="text-lg" />
+              <div>
+                <h3 className="text-sm font-semibold tracking-tight text-fg">
+                  {lang === "zh-CN" ? "地区节点明细" : "Region Nodes"} · {activeCountry.code}
+                </h3>
+                <p className="tnum font-mono text-[10.5px] text-muted">
+                  {activeCountry.online} {t("online")} / {activeCountry.total}{" "}
+                  {lang === "zh-CN" ? "台服务器" : "servers"}
+                </p>
               </div>
             </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {activeCountry.servers.map((s) => {
-                const memPct = memPercent(s);
-                return (
-                  <Link
-                    key={s.id}
-                    to={`/server/${s.id}`}
-                    className={cn(
-                      "card-well group flex flex-col gap-2.5 p-3.5 transition-all hover:border-line-strong hover:bg-surface",
-                      !s.online && " opacity-60 saturate-50",
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <OsIcon platform={s.host.platform} className="size-3.5 shrink-0" />
-                        <span className="truncate text-xs font-semibold text-fg transition-colors group-hover:text-accent">
-                          {s.name}
-                        </span>
-                      </div>
-                      <span
-                        className={cn(
-                          "flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[9.5px] font-medium",
-                          s.online
-                            ? "border-up/25 bg-up/10 text-up"
-                            : "border-down/25 bg-down/10 text-down",
-                        )}
-                      >
-                        <span
-                          className={cn("size-1 rounded-full", s.online ? "bg-up" : "bg-down")}
-                        />
-                        {s.online ? t("online") : t("offline")}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center justify-between font-mono text-[10px]">
-                          <span className="text-faint">{t("cpu")}</span>
-                          <span className="tnum font-medium text-fg-2">
-                            {s.state.cpu.toFixed(0)}%
-                          </span>
-                        </div>
-                        <SegmentedBar
-                          percent={s.state.cpu}
-                          fill={
-                            s.state.cpu >= 90
-                              ? "var(--color-down)"
-                              : s.state.cpu >= 75
-                                ? "var(--color-warn)"
-                                : "var(--color-c-cpu)"
-                          }
-                          segments={12}
-                          size="sm"
-                        />
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center justify-between font-mono text-[10px]">
-                          <span className="text-faint">{t("memory")}</span>
-                          <span className="tnum font-medium text-fg-2">{memPct.toFixed(0)}%</span>
-                        </div>
-                        <SegmentedBar
-                          percent={memPct}
-                          fill={
-                            memPct >= 90
-                              ? "var(--color-down)"
-                              : memPct >= 75
-                                ? "var(--color-warn)"
-                                : "var(--color-c-mem)"
-                          }
-                          segments={12}
-                          size="sm"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="tnum flex items-center justify-between border-t border-line/70 pt-2 font-mono text-[10.5px] text-muted">
-                      <span className="truncate text-faint">
-                        {platformName(s.host.platform)} · {formatBytes(s.host.mem_total)}
-                      </span>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span className="inline-flex items-center gap-0.5">
-                          <ArrowUp size={10} className="text-c-out" />
-                          {formatSpeed(s.state.net_out_speed)}
-                        </span>
-                        <span className="inline-flex items-center gap-0.5">
-                          <ArrowDown size={10} className="text-c-in" />
-                          {formatSpeed(s.state.net_in_speed)}
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
           </div>
-        )}
-      </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {activeCountry.servers.map((s) => {
+              const memPct = memPercent(s);
+              return (
+                <Link
+                  key={s.id}
+                  to={`/server/${s.id}`}
+                  className={cn(
+                    "card-well group flex flex-col gap-2.5 p-3.5 transition-all hover:border-line-strong hover:bg-surface",
+                    !s.online && " opacity-60 saturate-50",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <OsIcon platform={s.host.platform} className="size-3.5 shrink-0" />
+                      <span className="truncate text-xs font-semibold text-fg transition-colors group-hover:text-accent">
+                        {s.name}
+                      </span>
+                    </div>
+                    <span
+                      className={cn(
+                        "flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[9.5px] font-medium",
+                        s.online
+                          ? "border-up/25 bg-up/10 text-up"
+                          : "border-down/25 bg-down/10 text-down",
+                      )}
+                    >
+                      <span className={cn("size-1 rounded-full", s.online ? "bg-up" : "bg-down")} />
+                      {s.online ? t("online") : t("offline")}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between font-mono text-[10px]">
+                        <span className="text-faint">{t("cpu")}</span>
+                        <span className="tnum font-medium text-fg-2">
+                          {s.state.cpu.toFixed(0)}%
+                        </span>
+                      </div>
+                      <SegmentedBar
+                        percent={s.state.cpu}
+                        fill={
+                          s.state.cpu >= 90
+                            ? "var(--color-down)"
+                            : s.state.cpu >= 75
+                              ? "var(--color-warn)"
+                              : "var(--color-c-cpu)"
+                        }
+                        segments={12}
+                        size="sm"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between font-mono text-[10px]">
+                        <span className="text-faint">{t("memory")}</span>
+                        <span className="tnum font-medium text-fg-2">{memPct.toFixed(0)}%</span>
+                      </div>
+                      <SegmentedBar
+                        percent={memPct}
+                        fill={
+                          memPct >= 90
+                            ? "var(--color-down)"
+                            : memPct >= 75
+                              ? "var(--color-warn)"
+                              : "var(--color-c-mem)"
+                        }
+                        segments={12}
+                        size="sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="tnum flex items-center justify-between border-t border-line/70 pt-2 font-mono text-[10.5px] text-muted">
+                    <span className="truncate text-faint">
+                      {platformName(s.host.platform)} · {formatBytes(s.host.mem_total)}
+                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="inline-flex items-center gap-0.5">
+                        <ArrowUp size={10} className="text-c-out" />
+                        {formatSpeed(s.state.net_out_speed)}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5">
+                        <ArrowDown size={10} className="text-c-in" />
+                        {formatSpeed(s.state.net_in_speed)}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
